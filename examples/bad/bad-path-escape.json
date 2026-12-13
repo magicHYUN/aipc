@@ -1,0 +1,19 @@
+{
+  "aipc_version": "0.3",
+  "run_mode": "ai_autonomous",
+  "patch_id": "dd44ee55-ff66-4a77-9b88-cc99dd00ee11",
+  "intent": { "summary": "反例：路径越级", "problem": "演示 PATH-001", "non_goals": ["不改依赖"] },
+  "target": {
+    "repo": "acme/demo",
+    "base_commit": "0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d",
+    "files": ["../outside/secret.env", "src/*.py"]
+  },
+  "limits": { "max_files": 5, "max_new_deps": 0 },
+  "spec": { "acceptance": ["test:tests/test_a.py::test_ok"] },
+  "constraints": { "hard": ["只改仓库内文件"], "rules": [] },
+  "changes": { "summary": "无", "risk_level": "low", "breaking": false },
+  "verification": { "results": "pass", "evidence": ["ci/report.xml"] },
+  "audit": { "generated_by": "ai:test", "timestamp": "2026-12-13T18:49:00+08:00" },
+  "rollback": { "strategy": "revert", "command": "git revert HEAD --no-edit", "verified": true },
+  "approvals": { "required": [], "granted": [], "boundary": "单文件" }
+}

@@ -1,0 +1,77 @@
+{
+  "aipc_version": "0.3",
+  "run_mode": "ai_autonomous",
+  "patch_id": "6f1d2c9a-3b47-4c58-9a1e-2d7f8b0c4e31",
+  "intent": {
+    "summary": "为订单查询增加缓存命中指标，便于定位缓存失效",
+    "problem": "线上 p99 抖动时无法判断是否缓存未命中，只能靠猜",
+    "non_goals": [
+      "不修改公开 API 签名",
+      "不引入新的第三方依赖",
+      "不改动迁移脚本与权限逻辑"
+    ]
+  },
+  "target": {
+    "repo": "acme/order-service",
+    "base_commit": "a1b2c3d4e5f6789012345678901234567890abcd",
+    "files": [
+      "src/order/query.py",
+      "tests/test_query_cache.py"
+    ]
+  },
+  "limits": {
+    "max_files": 5,
+    "max_added_lines": 200,
+    "max_removed_lines": 50,
+    "max_new_deps": 0,
+    "forbid_paths": ["migrations/", "infra/"]
+  },
+  "spec": {
+    "inputs": ["GET /orders?status=paid"],
+    "outputs": ["cache_hit_total 计数器"],
+    "acceptance": [
+      "test:tests/test_query_cache.py::test_cache_hit_increment",
+      "manual:压测 100 rps 下 p99 不高于基线 5%"
+    ]
+  },
+  "constraints": {
+    "hard": [
+      "不得修改公开 API 签名",
+      "缓存 key 必须包含 tenant_id"
+    ],
+    "soft": ["优先复用现有 metrics 工具，不新建模块"],
+    "rules": ["SEC-001", "API-COMPAT-002"]
+  },
+  "changes": {
+    "summary": "在 query.py 的缓存命中分支加一次计数，补一个单测",
+    "risk_level": "low",
+    "side_effects": ["metrics 基数增加 1 个序列"],
+    "breaking": false,
+    "dependencies": []
+  },
+  "verification": {
+    "tests": ["pytest tests/test_query_cache.py"],
+    "static_analysis": ["ruff check src/order"],
+    "results": "pass",
+    "evidence": [
+      "ci/run/latest/report.xml",
+      "sha256:9f2c1d7e4b6a8c0d2e4f6a8b0c2d4e6f8a0b2c4d6e8f0a2b4c6d8e0f2a4b6c8d"
+    ]
+  },
+  "audit": {
+    "generated_by": "ai:doubao-agent",
+    "reviewed_by": [],
+    "timestamp": "2026-12-13T18:40:00+08:00",
+    "provenance": ["repo@a1b2c3d", "prompt:add-cache-metrics"]
+  },
+  "rollback": {
+    "strategy": "revert",
+    "command": "git revert 3f9a1c2 --no-edit",
+    "verified": true
+  },
+  "approvals": {
+    "required": ["ai:self-check"],
+    "granted": ["ai:self-check"],
+    "boundary": "仅改查询层与单测，不触碰迁移、权限、公开接口"
+  }
+}

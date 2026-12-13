@@ -1,0 +1,37 @@
+name: aipc
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # 祖先检查需要完整历史；浅克隆会让 GIT-001 误判
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: validator self-test (2 正例 / 9 反例 / 1 警告演示)
+        run: python aipc/validate.py --demo
+
+      - name: static contract check
+        if: hashFiles('aipc.json') != ''
+        run: python aipc/validate.py aipc.json --evidence-root .
+
+      - name: git context (声明 vs 实际 diff + 实测预算)
+        if: github.event_name == 'pull_request' && hashFiles('aipc.json') != ''
+        env:
+          AIPC_DIFF_REF: HEAD
+        run: python aipc/git_context.py aipc.json --mode head --json
+
+      # 需要仓库自身产出 junit 报告后再启用；未产出时静默跳过，避免假绿
+      # - name: acceptance mapping
+      #   if: hashFiles('ci/run/latest/report.xml') != ''
+      #   run: python aipc/test_map.py aipc.json --report ci/run/latest/report.xml

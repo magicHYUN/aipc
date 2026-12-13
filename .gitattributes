@@ -1,0 +1,5 @@
+# 统一 LF：Windows 上编辑不会把整份文件变成“全文件改动”
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ico binary

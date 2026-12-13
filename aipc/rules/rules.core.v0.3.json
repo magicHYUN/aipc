@@ -1,0 +1,36 @@
+{
+  "rules_version": "0.3",
+  "note": "通用规则包：给真实项目直接引用的规则。每条都要能被机械检查或有明确检查命令，不写“要写高质量代码”这类不可判定的话。规则 ID 与 rules.example 不重叠，校验器默认合并两个包。",
+  "rules": {
+    "SEC-011": {
+      "title": "禁止提交明文密钥/令牌",
+      "severity": "error",
+      "check": "grep -E '(api[_-]?key|secret|token|password)\\s*[:=]\\s*[\"'\\''][A-Za-z0-9_\\-]{16,}' 命中即失败；含 .env、私钥头 -----BEGIN",
+      "doc": "SECURITY.md#secrets"
+    },
+    "TEST-012": {
+      "title": "每条 test: 验收锚点必须在测试报告中命中且未 skip",
+      "severity": "error",
+      "check": "python aipc/test_map.py aipc.json --report <junit.xml>",
+      "doc": "RFC §4.4"
+    },
+    "DEP-013": {
+      "title": "默认不新增第三方依赖",
+      "severity": "error",
+      "check": "changes.dependencies 中 action=add 的条数必须为 0；确需新增须挂 human:/policy_engine: 批准",
+      "doc": "RFC §4.5"
+    },
+    "SIZE-014": {
+      "title": "单文件交付物不超过 200KB",
+      "severity": "warning",
+      "check": "Get-Item <file> | % Length（>204800 字节时提示拆分或压缩）",
+      "doc": "docs/delivery.md#size"
+    },
+    "DOC-015": {
+      "title": "契约与项目说明同批更新",
+      "severity": "warning",
+      "check": "target.files 含 aipc.json 时必须同时含 README.md 或 docs/ 下的说明文件（人工确认内容是否真的同步）",
+      "doc": "docs/delivery.md#docs"
+    }
+  }
+}

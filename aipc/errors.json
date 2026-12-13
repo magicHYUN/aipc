@@ -1,0 +1,188 @@
+{
+  "catalog_version": "0.3",
+  "note": "错误码单一事实源。校验器、文档表格、--explain 均从此文件读取；改码表先改这里。码形制固定为 AIPC-{E|W}-{DOMAIN}-{NNN}，全 ASCII。",
+  "codes": {
+    "AIPC-E-SCHEMA-001": {
+      "title": "字段类型不合法",
+      "when": "值类型与 Schema 声明的 type 不符",
+      "fix": "按 message 中的 path 定位字段，改成 expected 声明的类型（object/array/string/integer/boolean）",
+      "doc": "RFC §4.1"
+    },
+    "AIPC-E-SCHEMA-002": {
+      "title": "缺少必填字段",
+      "when": "required 中的字段缺失",
+      "fix": "补上 path 指向的字段；不要删字段绕过，语义层还会再拦一次",
+      "doc": "RFC §4.1"
+    },
+    "AIPC-E-SCHEMA-003": {
+      "title": "取值不在允许集合内",
+      "when": "enum / const 校验失败",
+      "fix": "把值改成 allowed 列出的选项之一；注意大小写与下划线",
+      "doc": "RFC §4.1"
+    },
+    "AIPC-E-SCHEMA-004": {
+      "title": "字符串或数组为空",
+      "when": "minLength / minItems 校验失败",
+      "fix": "给出至少一项实际内容；空数组不是“没风险”的声明，而是缺失声明",
+      "doc": "RFC §4.1"
+    },
+    "AIPC-E-SCHEMA-005": {
+      "title": "格式不匹配",
+      "when": "pattern / format（uuid、date-time）校验失败",
+      "fix": "patch_id 用 uuid4 小写；timestamp 用 RFC3339（2026-12-13T10:00:00+08:00）；base_commit 用 7-40 位小写十六进制",
+      "doc": "RFC §4.1"
+    },
+    "AIPC-E-SEM-001": {
+      "title": "批准未覆盖要求",
+      "when": "approvals.required 中存在 granted 未包含的主体",
+      "severity_by_mode": { "ai_autonomous": "warning", "human_review": "error" },
+      "fix": "补齐 granted，或从 required 中删掉确实不需要的主体（删之前确认不是因为“等人工”而搁置）",
+      "doc": "RFC §4.2"
+    },
+    "AIPC-E-SEM-002": {
+      "title": "自报通过但无证据",
+      "when": "verification.results=pass 且 evidence 为空",
+      "fix": "写证据：测试报告路径、commit sha、或 sha256:<hash>。没有证据就把 results 改成 partial",
+      "doc": "RFC §4.2"
+    },
+    "AIPC-E-SEM-003": {
+      "title": "高风险变更缺少审批主体",
+      "when": "breaking=true 或 risk_level=high，且 approvals.granted 不满足当前 run_mode 的审批要求",
+      "severity_by_mode": { "ai_autonomous": "warning", "human_review": "error" },
+      "fix": "human_review 模式下 granted 必须含 human:*；ai_autonomous 模式下至少授予一个 human:/ai:/policy_engine: 主体",
+      "doc": "RFC §4.2"
+    },
+    "AIPC-E-SEM-004": {
+      "title": "回滚策略缺命令",
+      "when": "rollback.strategy ∈ {revert, delete} 且 rollback.command 为空",
+      "fix": "写一条可直接执行的命令：revert 用 `git revert <sha> --no-edit`；delete 用 `rm <paths>`（Windows: `Remove-Item <paths>`）。不要写“手动回滚”",
+      "doc": "RFC §4.2"
+    },
+    "AIPC-E-EVID-002": {
+      "title": "证据指纹格式不合法",
+      "when": "verification.evidence 中的条目不匹配 `sha256:[0-9a-f]{64}`（长度不对、含大写、写成 md5、只写短 sha）",
+      "fix": "用 `sha256:` 加 64 位小写十六进制；算不出来的证据改成文件路径或把 results 降为 partial",
+      "doc": "RFC §4.2"
+    },
+    "AIPC-W-EVID-001": {
+      "title": "证据文件不存在",
+      "when": "启用 --evidence-root 后，evidence 中的相对路径在该目录下找不到（CI 里通常是漏跑测试或报告路径写错）",
+      "fix": "先跑出报告再签契约；或把 evidence 改成真实存在的路径。只在 --evidence-root 下判定，避免本地/CI 路径差异造成假阳性",
+      "doc": "RFC §4.2"
+    },
+    "AIPC-E-RULE-001": {
+      "title": "引用了未登记的规则",
+      "when": "constraints.rules 中的 rule_id 不在规则文件里",
+      "fix": "改用已登记 ID，或先在 aipc/rules/ 的规则文件中登记（含 title 与检查方式）",
+      "doc": "RFC §4.2"
+    },
+    "AIPC-E-PATH-001": {
+      "title": "target.files 路径不安全",
+      "when": "出现绝对路径、盘符、~、..、反斜杠、通配符或以 / 结尾的目录",
+      "fix": "改写成相对仓库根的 POSIX 路径（src/app.py），一个条目一个文件",
+      "doc": "RFC §4.3"
+    },
+    "AIPC-E-PATH-002": {
+      "title": "改动命中禁止路径",
+      "when": "target.files 中任一路径以 limits.forbid_paths 的某个前缀开头",
+      "fix": "从改动范围移除该文件；确需修改就单独出一个契约，并在 intent 里说明原因",
+      "doc": "RFC §4.3"
+    },
+    "AIPC-E-SPEC-001": {
+      "title": "验收项不可机器判定",
+      "when": "spec.acceptance 中没有任何 test:/manual: 锚点",
+      "fix": "至少写一条 `test:<路径>::<用例名>`；确实无法自动化的写 `manual:<一句话检查步骤>`",
+      "doc": "RFC §4.4"
+    },
+    "AIPC-E-DEP-001": {
+      "title": "新增依赖未获批准",
+      "when": "changes.dependencies 中 action=add，且 required 不含 human:* 或 policy_engine:*",
+      "fix": "补审批主体，或改用现有依赖/标准库实现。新增依赖是供应链风险，不随 run_mode 降级",
+      "doc": "RFC §4.5"
+    },
+    "AIPC-E-BUDGET-001": {
+      "title": "改动超出预算",
+      "when": "声明文件数超过 limits.max_files，或 git 实测行数/文件数超预算，或新增依赖数超过 max_new_deps",
+      "fix": "拆成多个补丁；或显式提高 limits 并在 intent.non_goals 外说明扩容理由（扩容本身要走审批）",
+      "doc": "RFC §4.6"
+    },
+    "AIPC-W-BUDGET-001": {
+      "title": "未声明改动预算",
+      "when": "契约缺少 limits 段",
+      "fix": "补 limits：{\"max_files\": 5, \"max_added_lines\": 200, \"max_new_deps\": 0}。默认值见 AGENT.md",
+      "doc": "RFC §4.6"
+    },
+    "AIPC-W-AUDIT-001": {
+      "title": "generated_by 未标注主体类型",
+      "when": "audit.generated_by 不以 human: 或 ai: 开头",
+      "fix": "改成 `ai:<模型或agent名>` 或 `human:<用户名>`，便于按来源聚合",
+      "doc": "RFC §4.1"
+    },
+    "AIPC-W-SEM-006": {
+      "title": "回滚未验证",
+      "when": "rollback.verified=false",
+      "fix": "在预发环境跑一次回滚命令并记录；实在无法验证就保持 false，但要在 approvals.boundary 写明",
+      "doc": "RFC §4.2"
+    },
+    "AIPC-W-INTENT-001": {
+      "title": "未声明 non_goals",
+      "when": "intent.non_goals 缺失或为空",
+      "fix": "列出本补丁有意不做的事（例如“不改公开 API”“不动迁移脚本”），这是约束 AI 扩张边界的最便宜手段",
+      "doc": "RFC §4.1"
+    },
+    "AIPC-E-GIT-000": {
+      "title": "契约文件缺失或不可解析",
+      "when": "aipc.json 不存在、不是合法 JSON 或缺关键字段",
+      "fix": "确认路径与 JSON 语法（尾逗号、注释、编码）；CI 中检查 checkout 深度（fetch-depth: 0）与工作目录",
+      "doc": "RFC §4.7"
+    },
+    "AIPC-E-GIT-001": {
+      "title": "base_commit 不是祖先",
+      "when": "base_commit 不是对比基准的祖先（含本地不存在、全零 sha、别人的分支）",
+      "fix": "用 `git merge-base HEAD origin/main` 的结果重写 base_commit；不要手抄短 sha 猜前缀",
+      "doc": "RFC §4.7"
+    },
+    "AIPC-E-GIT-002": {
+      "title": "声明了但没改",
+      "when": "target.files 中的文件未出现在 diff 里",
+      "fix": "从 files 删除多余条目；声明与实际不符会让审计失真",
+      "doc": "RFC §4.7"
+    },
+    "AIPC-E-GIT-003": {
+      "title": "改动越出声明",
+      "when": "diff 中出现 target.files 未声明的文件",
+      "fix": "把该文件加入 target.files 并在 intent 说明，或撤销改动。这条是防 AI 顺手改一片的主力拦截",
+      "doc": "RFC §4.7"
+    },
+    "AIPC-E-GIT-004": {
+      "title": "target.files 为空",
+      "when": "files 为空数组",
+      "fix": "至少声明一个改动文件；纯文档/配置改动也要列出",
+      "doc": "RFC §4.7"
+    },
+    "AIPC-E-GIT-005": {
+      "title": "diff 无法计算",
+      "when": "git 命令失败（非仓库、ref 不存在、权限问题）",
+      "fix": "确认在仓库根目录执行，且 AIPC_DIFF_REF 指向真实 ref",
+      "doc": "RFC §4.7"
+    },
+    "AIPC-E-ENV-001": {
+      "title": "缺少 git",
+      "when": "PATH 中找不到 git 可执行文件",
+      "fix": "安装 git；只想做契约静态校验时用 validate.py，不需要 git",
+      "doc": "RFC §4.7"
+    },
+    "AIPC-E-TEST-001": {
+      "title": "未找到测试报告",
+      "when": "CI 中 junit 报告不存在",
+      "fix": "确认 pytest 以 --junit-xml 运行且路径与 workflow 一致",
+      "doc": "RFC §4.4"
+    },
+    "AIPC-E-TEST-002": {
+      "title": "验收测试未出现在报告中",
+      "when": "acceptance 中的 test: 锚点无法在 junit 报告中匹配",
+      "fix": "核对锚点写法 `tests/test_x.py::test_y`；用例被 skip/xfail 也会落到这里",
+      "doc": "RFC §4.4"
+    }
+  }
+}

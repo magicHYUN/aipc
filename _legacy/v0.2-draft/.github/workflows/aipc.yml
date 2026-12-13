@@ -1,0 +1,17 @@
+name: AIPC‑CI
+on: [pull_request, push]
+jobs:
+  validate:
+    runs‑on: ubuntu‑latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: setup python
+        uses: actions/setup‑python@v5
+        with:
+          python‑version: "3.11"
+      - run: pip install jsonschema
+      - name: run aipc demo
+        run: python aipc/validate_aipc.py --demo
+      - name: surface warnings (non‑blocking)
+        run: |
+          echo "警告仅展示，不阻断流水线"

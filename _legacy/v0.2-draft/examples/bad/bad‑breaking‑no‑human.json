@@ -1,0 +1,25 @@
+{
+  "aipc_version": "0.3",
+  "run_mode": "human_review",
+  "patch_id": "6f1c2a9e‑3b7d‑4c8a‑9e2f‑1a2b3c4d5e6f",
+  "intent": {
+    "summary": "反例：human_review 下 breaking 但无 human 批准",
+    "problem": "回归 SEM‑001 + SEM‑003 在 human_review 模式下的阻断行为"
+  },
+  "target": {
+    "repo": "example/backend",
+    "base_commit": "a1b2c3d",
+    "files": ["src/foo.py"]
+  },
+  "spec": { "acceptance": ["test:tests/test_foo.py::test_bar"] },
+  "constraints": { "hard": ["不得绕过权限检查"] },
+  "changes": { "summary": "破坏性 API 变更", "risk_level": "high", "breaking": true },
+  "verification": { "results": "pass", "evidence": ["ci/run/1/report.json"] },
+  "audit": { "generated_by": "ai‑agent‑v1", "timestamp": "2026‑12‑13T10:00:00Z" },
+  "rollback": { "strategy": "revert", "command": "git revert HEAD", "verified": true },
+  "approvals": {
+    "required": ["policy_engine:sec"],
+    "granted": ["policy_engine:sec"],
+    "boundary": "AI 可自决实现细节"
+  }
+}

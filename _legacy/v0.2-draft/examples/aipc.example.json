@@ -1,0 +1,53 @@
+{
+  "aipc_version": "0.3",
+  "run_mode": "ai_autonomous",
+  "patch_id": "6f1c2a9e‑3b7d‑4c8a‑9e2f‑1a2b3c4d5e6f",
+  "intent": {
+    "summary": "修复用户删除后缓存未失效的问题",
+    "problem": "用户删除后，列表接口仍返回已删除用户",
+    "non_goals": ["不重构缓存层"]
+  },
+  "target": {
+    "repo": "example/backend",
+    "base_commit": "a1b2c3d4e5f6789012345678901234567890abcd",
+    "files": ["src/user/service.py", "src/user/cache.py", "tests/test_user.py"]
+  },
+  "spec": {
+    "acceptance": [
+      "test:tests/test_user.py::test_delete_invalidates_list",
+      "删除操作保持幂等"
+    ]
+  },
+  "constraints": {
+    "hard": ["不得绕过权限检查", "不得改变公开 API 签名"],
+    "soft": ["缓存失效延迟 < 1s"],
+    "rules": ["SEC‑001", "API‑COMPAT‑002"]
+  },
+  "changes": {
+    "summary": "在删除事务提交后主动失效用户列表缓存",
+    "risk_level": "medium",
+    "side_effects": ["删除操作多一次缓存调用"],
+    "breaking": false
+  },
+  "verification": {
+    "tests": ["tests/test_user.py::test_delete_invalidates_list"],
+    "static_analysis": ["semgrep: no‑high"],
+    "results": "pass",
+    "evidence": ["ci/run/1234/report.json"]
+  },
+  "audit": {
+    "generated_by": "ai‑agent‑v1",
+    "timestamp": "2026‑12‑13T10:00:00Z",
+    "provenance": ["issue:123", "commit:a1b2c3d"]
+  },
+  "rollback": {
+    "strategy": "revert",
+    "command": "git revert <patch_commit>",
+    "verified": true
+  },
+  "approvals": {
+    "required": ["ai:agent‑v1"],
+    "granted": ["ai:agent‑v1"],
+    "boundary": "AI 可自决实现细节；权限、公开 API、数据迁移必须人批"
+  }
+}

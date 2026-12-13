@@ -1,0 +1,24 @@
+{
+  "rules_version": "0.3",
+  "note": "规则登记表。契约 constraints.rules 只能引用这里存在的 ID；ID 形制 DOMAIN[-SUB]-NNN。severity 只影响展示，不改变校验流程。",
+  "rules": {
+    "SEC-001": {
+      "title": "禁止绕过权限校验",
+      "severity": "error",
+      "check": "人工审阅 + 路由守卫单测覆盖率",
+      "doc": "SECURITY.md#authz"
+    },
+    "API-COMPAT-002": {
+      "title": "不得修改公开 API 签名",
+      "severity": "error",
+      "check": "scripts/api-diff.sh（CI 中比对 openapi.json）",
+      "doc": "docs/api-policy.md"
+    },
+    "PERF-003": {
+      "title": "热路径不得引入 O(n^2) 以上复杂度",
+      "severity": "warning",
+      "check": "人工审阅 + 基准测试",
+      "doc": "docs/perf.md"
+    }
+  }
+}

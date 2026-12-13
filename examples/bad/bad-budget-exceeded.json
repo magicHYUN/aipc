@@ -1,0 +1,19 @@
+{
+  "aipc_version": "0.3",
+  "run_mode": "ai_autonomous",
+  "patch_id": "11223344-5566-4788-99aa-bbccddeeff00",
+  "intent": { "summary": "反例：改动超预算", "problem": "演示 BUDGET-001", "non_goals": ["不改依赖"] },
+  "target": {
+    "repo": "acme/demo",
+    "base_commit": "0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d",
+    "files": ["src/a.py", "src/b.py", "src/c.py", "src/d.py"]
+  },
+  "limits": { "max_files": 3, "max_new_deps": 0 },
+  "spec": { "acceptance": ["test:tests/test_a.py::test_ok"] },
+  "constraints": { "hard": ["只改 src/"], "rules": [] },
+  "changes": { "summary": "顺手重构四个文件", "risk_level": "medium", "breaking": false },
+  "verification": { "results": "pass", "evidence": ["ci/report.xml"] },
+  "audit": { "generated_by": "ai:test", "timestamp": "2026-12-13T18:52:00+08:00" },
+  "rollback": { "strategy": "revert", "command": "git revert HEAD --no-edit", "verified": true },
+  "approvals": { "required": [], "granted": [], "boundary": "src/" }
+}

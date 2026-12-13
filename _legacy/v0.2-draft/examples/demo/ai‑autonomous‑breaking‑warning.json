@@ -1,0 +1,25 @@
+{
+  "aipc_version": "0.3",
+  "run_mode": "ai_autonomous",
+  "patch_id": "7a2d3b0f‑4c8e‑5d9b‑af3a‑2b3c4d5e6f70",
+  "intent": {
+    "summary": "演示：ai_autonomous 下 breaking 无 human 批准 → 仅警告",
+    "problem": "验证 SEM‑001/003 在默认模式下不阻断"
+  },
+  "target": {
+    "repo": "example/backend",
+    "base_commit": "a1b2c3d",
+    "files": ["src/foo.py"]
+  },
+  "spec": { "acceptance": ["test:tests/test_foo.py::test_bar"] },
+  "constraints": { "hard": ["不得绕过权限检查"] },
+  "changes": { "summary": "破坏性 API 变更（自主迭代）", "risk_level": "high", "breaking": true },
+  "verification": { "results": "pass", "evidence": ["ci/run/2/report.json"] },
+  "audit": { "generated_by": "ai‑agent‑v1", "timestamp": "2026‑12‑13T10:00:00Z" },
+  "rollback": { "strategy": "revert", "command": "git revert HEAD", "verified": true },
+  "approvals": {
+    "required": ["ai:agent‑v1"],
+    "granted": ["ai:agent‑v1"],
+    "boundary": "AI 自主迭代；破坏性变更由 AI 自批，人类通过快照事后审计"
+  }
+}

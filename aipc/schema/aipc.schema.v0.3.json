@@ -1,0 +1,130 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aipc.dev/schema/aipc.v0.3.json",
+  "title": "AI Patch Contract v0.3",
+  "type": "object",
+  "required": ["aipc_version", "patch_id", "intent", "target", "spec", "constraints", "changes", "verification", "audit", "rollback", "approvals"],
+  "properties": {
+    "aipc_version": { "enum": ["0.1", "0.2", "0.3"] },
+    "run_mode": {
+      "type": "string",
+      "enum": ["ai_autonomous", "human_review"],
+      "description": "审批类约束的阻断策略：ai_autonomous 降级为 warning，human_review 硬阻断。缺失时校验器按 ai_autonomous 处理（JSON Schema 的 default 只是注解）。"
+    },
+    "patch_id": { "type": "string", "format": "uuid" },
+    "intent": {
+      "type": "object",
+      "required": ["summary", "problem"],
+      "properties": {
+        "summary": { "type": "string", "minLength": 1 },
+        "problem": { "type": "string", "minLength": 1 },
+        "non_goals": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "target": {
+      "type": "object",
+      "required": ["repo", "base_commit", "files"],
+      "properties": {
+        "repo": { "type": "string", "minLength": 1 },
+        "base_commit": { "type": "string", "pattern": "^[0-9a-f]{7,40}$" },
+        "files": { "type": "array", "items": { "type": "string" }, "minItems": 1 }
+      }
+    },
+    "limits": {
+      "type": "object",
+      "required": ["max_files"],
+      "properties": {
+        "max_files": { "type": "integer", "minimum": 1 },
+        "max_added_lines": { "type": "integer", "minimum": 0 },
+        "max_removed_lines": { "type": "integer", "minimum": 0 },
+        "max_new_deps": { "type": "integer", "minimum": 0 },
+        "forbid_paths": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "spec": {
+      "type": "object",
+      "required": ["acceptance"],
+      "properties": {
+        "inputs": { "type": "array" },
+        "outputs": { "type": "array" },
+        "acceptance": { "type": "array", "items": { "type": "string", "minLength": 1 }, "minItems": 1 },
+        "examples": { "type": "array" }
+      }
+    },
+    "constraints": {
+      "type": "object",
+      "required": ["hard"],
+      "properties": {
+        "hard": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+        "soft": { "type": "array", "items": { "type": "string" } },
+        "rules": { "type": "array", "items": { "type": "string", "pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*-[0-9]{3}$" } }
+      }
+    },
+    "changes": {
+      "type": "object",
+      "required": ["summary", "risk_level", "breaking"],
+      "properties": {
+        "summary": { "type": "string" },
+        "risk_level": { "enum": ["low", "medium", "high"] },
+        "side_effects": { "type": "array", "items": { "type": "string" } },
+        "breaking": { "type": "boolean" },
+        "dependencies": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name", "action"],
+            "properties": {
+              "name": { "type": "string", "minLength": 1 },
+              "action": { "enum": ["add", "upgrade", "remove"] },
+              "version": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "verification": {
+      "type": "object",
+      "required": ["results"],
+      "properties": {
+        "tests": { "type": "array" },
+        "static_analysis": { "type": "array" },
+        "formal": { "type": "array" },
+        "differential": { "type": "array" },
+        "results": { "enum": ["pass", "fail", "partial"] },
+        "evidence": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "audit": {
+      "type": "object",
+      "required": ["generated_by", "timestamp"],
+      "properties": {
+        "generated_by": { "type": "string", "minLength": 1 },
+        "reviewed_by": { "type": "array", "items": { "type": "string" } },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "provenance": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "rollback": {
+      "type": "object",
+      "required": ["strategy", "verified"],
+      "properties": {
+        "strategy": {
+          "enum": ["revert", "feature_flag", "migration_down", "delete"],
+          "description": "delete 用于纯新增补丁（本提交只创建文件、不进历史）：回滚即删除这些路径。仍要求 command 可执行。"
+        },
+        "command": { "type": "string" },
+        "verified": { "type": "boolean" }
+      }
+    },
+    "approvals": {
+      "type": "object",
+      "required": ["required", "granted", "boundary"],
+      "properties": {
+        "required": { "type": "array", "items": { "type": "string", "pattern": "^(human|policy_engine|ai):[A-Za-z0-9_.:-]+$" } },
+        "granted": { "type": "array", "items": { "type": "string", "pattern": "^(human|policy_engine|ai):[A-Za-z0-9_.:-]+$" } },
+        "boundary": { "type": "string" }
+      }
+    },
+    "metadata": { "type": "object" }
+  }
+}

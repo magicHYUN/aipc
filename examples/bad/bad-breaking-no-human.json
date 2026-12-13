@@ -1,0 +1,19 @@
+{
+  "aipc_version": "0.3",
+  "run_mode": "human_review",
+  "patch_id": "aa11bb22-cc33-4d44-9e55-ff66aa77bb88",
+  "intent": { "summary": "反例：破坏性变更无人审", "problem": "演示 SEM-001 + SEM-003", "non_goals": ["不改文档"] },
+  "target": {
+    "repo": "acme/demo",
+    "base_commit": "0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d",
+    "files": ["src/api.py"]
+  },
+  "limits": { "max_files": 5, "max_new_deps": 0 },
+  "spec": { "acceptance": ["test:tests/test_api.py::test_contract"] },
+  "constraints": { "hard": ["不得改公开签名"], "rules": ["API-COMPAT-002"] },
+  "changes": { "summary": "change return type", "risk_level": "high", "breaking": true },
+  "verification": { "results": "pass", "evidence": ["ci/report.xml"] },
+  "audit": { "generated_by": "ai:test", "timestamp": "2026-12-13T18:46:00+08:00" },
+  "rollback": { "strategy": "revert", "command": "git revert HEAD --no-edit", "verified": true },
+  "approvals": { "required": ["human:owner"], "granted": [], "boundary": "公开 API" }
+}
