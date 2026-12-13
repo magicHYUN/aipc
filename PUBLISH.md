@@ -51,7 +51,16 @@ grep -rn "C:\\\\Users" --include=*.json --include=*.md .
 - 仓库描述里不要写 “Mario / 超级马里奥” 之类的商标词，写“横版跳跃玩法”即可；
 - 想要别人一键试：给 `star-hop` 开 GitHub Pages，把 `index.html` 作为首页。
 
-## 6. 已知不能承诺的事
+## 6. 没有 git 的机器怎么发（REST API 路线）
+
+本机没有 `git`、没有 `gh`、装不了 `winget` 时，整个发布可以只用 GitHub REST API 完成：建仓库 → 建 blob → 建 tree → 建 commit → 移动 `main` → 建 Release → 传附件。这条路实测跑通过（52 文件、20458 字节附件），但有两个坑，报错信息都不会指向真实原因：
+
+- **空仓库不能直接建 blob。** 对刚建好的空仓库 `POST /repos/{o}/{r}/git/blobs` 返回 `409 Git Repository is empty`。必须先用 Contents API `PUT /repos/{o}/{r}/contents/README.md` 造出第一个提交，之后 blob/tree/commit 才能用，最后 `PATCH /repos/{o}/{r}/git/refs/heads/main` 指到完整提交。
+- **仓库含 `.github/workflows/` 时必须给 Workflows 权限。** 细粒度 token 只有 Contents 写权限时，`POST /git/trees` 会返回 `403 Resource not accessible by personal access token`，看起来像权限配错了仓库或没生效，实际是缺 `Workflows: Read and write`。判定方法：同样的请求只放 5 个不含 workflow 的文件能成功、放到第 10 个（正好轮到大 workflow 文件）就 403。
+
+token 最小集（细粒度、All repositories）：`Administration: RW`（建仓库）、`Contents: RW`（blob/tree/commit/release）、`Workflows: RW`（只要仓库里有 workflow 文件就必须给）。用完立刻在 Settings → Developer settings 里删掉，别留着过期。
+
+## 7. 已知不能承诺的事
 
 - 真实 git 端到端（`git_context.py` 在真仓库、真 diff 上跑）**没验过**，本机无 git；
 - GitHub Actions 的 workflow **没实跑过**，只做了语法检查；
